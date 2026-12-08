@@ -40,7 +40,7 @@ jobs:
         with:
           name: Tonecraft-Plus-iOS-review-${{ matrix.family }}
           path: |
-            build/ios/plus-review/attachments/**
-            build/ios/plus-review/*.log
-            build/ios/plus-review/devices.json
+            build/ios/plus-review/**/attachments/**
+            build/ios/plus-review/**/*.log
+            build/ios/plus-review/**/devices.json
           retention-days: 3

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-output="$PWD/build/ios/plus-review"
+output="$PWD/build/ios/plus-review/${TONECRAFT_DEVICE_FAMILY:-iphone}"
 mkdir -p "$output"
 xcrun simctl list devices available --json > "$output/devices.json"
 udid="$(python3 - "$output/devices.json" <<'PY'

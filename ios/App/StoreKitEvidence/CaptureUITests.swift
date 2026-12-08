@@ -61,7 +61,7 @@ final class CaptureUITests: XCTestCase {
     private func verifyPurchase(storefront: String, annual: Bool) throws {
         let (app, session) = try prepare(storefront: storefront)
         let english = element(app, "Tonecraft Plus").exists
-        let name = (english ? "US" : "TW") + (annual ? "-annual" : "-monthly")
+        let name = (storefront == "USA" ? "US" : "TW") + (annual ? "-annual" : "-monthly")
         let label = english
             ? (annual ? "Subscribe annually" : "Subscribe monthly")
             : (annual ? "訂閱年繳" : "訂閱月繳")

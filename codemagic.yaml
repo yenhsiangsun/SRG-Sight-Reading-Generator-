@@ -2,9 +2,7 @@ workflows:
   plus-review-evidence:
     name: Tonecraft Plus native review evidence
     instance_type: mac_mini_m2
-    max_build_duration: 30
-    integrations:
-      app_store_connect: sight-reading-generator
+    max_build_duration: 40
     environment:
       xcode: 26.4
       node: 24
@@ -12,7 +10,7 @@ workflows:
       events:
         - push
       branch_patterns:
-        - pattern: codex/tonecraft-plus-review-evidence
+        - pattern: codex/tonecraft-plus-storekit-test
           include: true
           source: true
     scripts:
@@ -21,10 +19,11 @@ workflows:
           npm ci
           npm run build
           npx cap sync ios
-      - name: Capture and exercise StoreKit plans on the native iPhone Simulator
-        script: bash scripts/test-ios-plus.sh
-      - name: Upload verified native review screenshot to both Tonecraft subscriptions
-        script: node scripts/upload-ios-plus-review.mjs build/ios/plus-review/attachments
+      - name: Test US and Taiwan purchase, restore and recovery on iPhone
+        script: TONECRAFT_DEVICE_FAMILY=iphone bash scripts/test-ios-plus.sh
+      - name: Test US and Taiwan purchase, restore and recovery on iPad
+        script: TONECRAFT_DEVICE_FAMILY=ipad bash scripts/test-ios-plus.sh
     artifacts:
-      - build/ios/plus-review/attachments/*
-      - build/ios/plus-review/*.log
+      - build/ios/plus-review/**/attachments/**
+      - build/ios/plus-review/**/*.log
+      - build/ios/plus-review/**/devices.json
