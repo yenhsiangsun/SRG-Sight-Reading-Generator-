@@ -59,6 +59,43 @@ final class TonecraftPlusPlugin: CAPPlugin, CAPBridgedPlugin {
         return false
     }
 
+    private func rejectStoreError(_ error: Error, _ call: CAPPluginCall) {
+        var cause = error
+        if let storeError = error as? StoreKitError,
+           case .systemError(let underlying) = storeError {
+            cause = underlying
+        }
+        let nativeError = cause as NSError
+        let code: String
+        switch cause {
+        case StoreKitError.userCancelled:
+            code = "USER_CANCELLED"
+        case StoreKitError.networkError, is URLError:
+            code = "NETWORK_ERROR"
+        case StoreKitError.notAvailableInStorefront, Product.PurchaseError.productUnavailable:
+            code = "PRODUCT_UNAVAILABLE"
+        case Product.PurchaseError.purchaseNotAllowed:
+            code = "PAYMENTS_DISABLED"
+        default:
+            if nativeError.domain == SKErrorDomain,
+               nativeError.code == SKError.paymentCancelled.rawValue {
+                code = "USER_CANCELLED"
+            } else if nativeError.domain == SKErrorDomain,
+                      nativeError.code == SKError.paymentNotAllowed.rawValue {
+                code = "PAYMENTS_DISABLED"
+            } else if nativeError.domain == SKErrorDomain,
+                      nativeError.code == SKError.storeProductNotAvailable.rawValue {
+                code = "PRODUCT_UNAVAILABLE"
+            } else {
+                code = "STORE_UNAVAILABLE"
+            }
+        }
+        call.reject("App Store request failed", code, error, [
+            "storeErrorDomain": nativeError.domain,
+            "storeErrorCode": nativeError.code,
+        ])
+    }
+
     @objc func entitlement(_ call: CAPPluginCall) {
         Task { @MainActor in
             call.resolve(["active": await hasPlus()])
@@ -88,7 +125,7 @@ final class TonecraftPlusPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
                 call.resolve(["plans": plans])
             } catch {
-                call.reject("Unable to load subscriptions", "STORE_UNAVAILABLE")
+                rejectStoreError(error, call)
             }
         }
     }
@@ -105,12 +142,27 @@ final class TonecraftPlusPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             purchaseInProgress = true
             defer { purchaseInProgress = false }
+            guard SKPaymentQueue.canMakePayments() else {
+                call.reject("Purchases are restricted on this device", "PAYMENTS_DISABLED")
+                return
+            }
             do {
                 guard let product = try await Product.products(for: [id]).first else {
-                    call.reject("Subscription unavailable", "STORE_UNAVAILABLE")
+                    call.reject("Subscription unavailable in this App Store", "PRODUCT_UNAVAILABLE")
                     return
                 }
-                switch try await product.purchase() {
+                let result: Product.PurchaseResult
+                if #available(iOS 17.0, *) {
+                    guard let scene = bridge?.viewController?.viewIfLoaded?.window?.windowScene,
+                          scene.activationState == .foregroundActive else {
+                        call.reject("The purchase window is not active", "PRESENTATION_UNAVAILABLE")
+                        return
+                    }
+                    result = try await product.purchase(confirmIn: scene)
+                } else {
+                    result = try await product.purchase()
+                }
+                switch result {
                 case .success(let verification):
                     guard case .verified(let transaction) = verification,
                           Self.productIDs.contains(transaction.productID) else {
@@ -129,7 +181,7 @@ final class TonecraftPlusPlugin: CAPPlugin, CAPBridgedPlugin {
                     call.reject("Unexpected purchase result", "STORE_UNAVAILABLE")
                 }
             } catch {
-                call.reject("Unable to complete purchase", "STORE_UNAVAILABLE")
+                rejectStoreError(error, call)
             }
         }
     }
@@ -141,7 +193,7 @@ final class TonecraftPlusPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["active": await hasPlus()])
                 notifyListeners("subscriptionChanged", data: [:])
             } catch {
-                call.reject("Unable to restore subscriptions", "STORE_UNAVAILABLE")
+                rejectStoreError(error, call)
             }
         }
     }
