@@ -29,6 +29,10 @@ fi
 sips --resampleHeightWidth 1024 1024 ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
 xcrun simctl bootstatus "$udid" -b || exit 23
 xcrun simctl status_bar "$udid" override --time '9:41' --batteryState discharging --batteryLevel 100 || true
+xcrun simctl spawn "$udid" log stream --style compact --level debug \
+  --predicate '(process == "App" OR process == "storekitd")' > "$output/native-app.log" 2>&1 &
+store_log_pid=$!
+trap 'kill "$store_log_pid" 2>/dev/null || true' EXIT
 
 status=0
 testing_args=()
@@ -43,6 +47,7 @@ xcodebuild test -project ios/App/App.xcodeproj -scheme TonecraftStoreKitEvidence
   "${testing_args[@]}" ARCHS="$(uname -m)" CURRENT_PROJECT_VERSION=16 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$output/storekit-test.log" || status=$?
 tail -n 85 "$output/storekit-test.log"
 if [[ -d "$output/Plus.xcresult" ]]; then
+  xcrun xcresulttool get log --path "$output/Plus.xcresult" --type console > "$output/console.log" 2> "$output/console-export.log" || true
   xcrun xcresulttool export attachments --path "$output/Plus.xcresult" --output-path "$output/attachments" || { if [[ "$status" = 0 ]]; then exit 25; fi; }
 fi
 exit "$status"
