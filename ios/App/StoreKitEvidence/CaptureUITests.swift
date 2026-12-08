@@ -3,67 +3,143 @@ import XCTest
 
 final class CaptureUITests: XCTestCase {
     @MainActor
-    func testPlusPricingAndPurchase() throws {
+    private func element(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    @MainActor
+    private func hit(_ app: XCUIApplication, _ item: XCUIElement) {
+        let frame = item.frame
+        let origin = app.frame.origin
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: frame.midX - origin.x, dy: frame.midY - origin.y)).tap()
+    }
+
+    @MainActor
+    private func photo(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    private func openPlans(_ app: XCUIApplication, english: Bool) {
+        let plus = element(app, "Plus ↗")
+        let title = element(app, english ? "Tonecraft Plus" : "琢音 Plus")
+        XCTAssertTrue(plus.waitForExistence(timeout: 40), app.debugDescription)
+        hit(app, plus)
+        XCTAssertTrue(title.waitForExistence(timeout: 12), app.debugDescription)
+    }
+
+    @MainActor
+    private func prepare(storefront: String = "TWN") throws -> (XCUIApplication, SKTestSession) {
         continueAfterFailure = false
-        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Plus", withExtension: "storekit"))
+        let english = storefront == "USA"
+        let file = english ? "Plus-US" : "Plus"
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: file, withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: fixture)
         session.resetToDefaultState()
-        session.storefront = "TWN"
-        session.locale = Locale(identifier: "zh_TW")
+        session.storefront = storefront
+        session.locale = Locale(identifier: english ? "en_US" : "zh_TW")
         session.disableDialogs = true
         session.clearTransactions()
         addTeardownBlock { session.clearTransactions() }
 
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(zh-Hant-TW)", "-AppleLocale", "zh_TW"]
+        app.launchArguments = ["-AppleLanguages", english ? "(en)" : "(zh-Hant-TW)",
+                               "-AppleLocale", english ? "en_US" : "zh_TW"]
         app.launch()
+        openPlans(app, english: english)
+        let monthly = element(app, english ? "Subscribe monthly" : "訂閱月繳")
+        XCTAssertTrue(monthly.waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(monthly.isEnabled)
+        return (app, session)
+    }
 
-        func element(_ label: String) -> XCUIElement {
-            app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    @MainActor
+    private func verifyPurchase(storefront: String, annual: Bool) throws {
+        let (app, session) = try prepare(storefront: storefront)
+        let english = storefront == "USA"
+        let name = (english ? "US" : "TW") + (annual ? "-annual" : "-monthly")
+        let label = english
+            ? (annual ? "Subscribe annually" : "Subscribe monthly")
+            : (annual ? "訂閱年繳" : "訂閱月繳")
+        for price in english ? ["1.99", "19.99"] : ["60", "390", "690"] {
+            XCTAssertTrue(app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS %@", price)).firstMatch.exists,
+                "Missing localized StoreKit price " + price)
         }
-        func hit(_ item: XCUIElement) {
-            let frame = item.frame
-            let origin = app.frame.origin
-            app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: frame.midX - origin.x, dy: frame.midY - origin.y)).tap()
-        }
-        func photo(_ name: String) {
-            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            attachment.name = name
-            attachment.lifetime = .keepAlways
-            add(attachment)
-        }
-
-        let plus = element("Plus ↗")
-        let title = element("琢音 Plus")
-        XCTAssertTrue(plus.waitForExistence(timeout: 35), app.debugDescription)
-        hit(plus)
-        if !title.waitForExistence(timeout: 4) {
-            let secondary = app.buttons["探索會員方案"]
-            for _ in 0..<5 where !secondary.isHittable { app.swipeUp() }
-            if secondary.isHittable { secondary.tap() }
-        }
-        if !title.waitForExistence(timeout: 8) { photo("diagnostic-plus-navigation") }
-        XCTAssertTrue(title.exists, app.debugDescription)
-        let monthly = element("訂閱月繳")
-        let annual = element("訂閱年繳")
-        if !monthly.waitForExistence(timeout: 20) { photo("diagnostic-storekit-catalog") }
-        XCTAssertTrue(monthly.exists, app.debugDescription)
-        XCTAssertTrue(annual.isEnabled)
-        for price in ["60", "390", "690"] {
-            let label = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", price)).firstMatch
-            if !label.exists { photo("diagnostic-missing-price-\(price)") }
-            XCTAssertTrue(label.exists, "StoreKit display price missing: \(price)")
-        }
-        photo("plus-paywall-zh-TW")
-        print("Taiwan native paywall capture verified")
-
-        hit(monthly)
-        let active = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Plus 使用中")).firstMatch
-        if !active.waitForExistence(timeout: 20) { photo("diagnostic-purchase") }
+        photo("plus-paywall-" + name)
+        hit(app, element(app, label))
+        let active = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
+            english ? "Plus active" : "Plus 使用中")).firstMatch
+        if !active.waitForExistence(timeout: 25) { photo("diagnostic-purchase-" + name) }
         XCTAssertTrue(active.exists, app.debugDescription)
-        let restore = element("恢復購買")
-        hit(restore)
-        XCTAssertTrue(element("已恢復 Plus。").waitForExistence(timeout: 18), app.debugDescription)
+        let product = "com.yenhsiang.sightreadinggenerator.plus." + (annual ? "annual" : "monthly")
+        XCTAssertTrue(session.allTransactions().contains { $0.productIdentifier == product })
+
+        hit(app, element(app, english ? "Restore purchases" : "恢復購買"))
+        XCTAssertTrue(element(app, english ? "Your Plus access was restored." : "已恢復 Plus。")
+            .waitForExistence(timeout: 20), app.debugDescription)
+        photo("plus-restored-" + name)
+
+        app.terminate()
+        app.launch()
+        openPlans(app, english: english)
+        XCTAssertTrue(active.waitForExistence(timeout: 25), app.debugDescription)
+        photo("plus-relaunch-" + name)
+    }
+
+    @MainActor
+    func testTaiwanMonthlyPurchaseRestoreAndRelaunch() throws {
+        try verifyPurchase(storefront: "TWN", annual: false)
+    }
+
+    @MainActor
+    func testTaiwanAnnualPurchaseRestoreAndRelaunch() throws {
+        try verifyPurchase(storefront: "TWN", annual: true)
+    }
+
+    @MainActor
+    func testUSMonthlyPurchaseRestoreAndRelaunch() throws {
+        try verifyPurchase(storefront: "USA", annual: false)
+    }
+
+    @MainActor
+    func testUSAnnualPurchaseRestoreAndRelaunch() throws {
+        try verifyPurchase(storefront: "USA", annual: true)
+    }
+
+    @MainActor
+    func testPurchaseNetworkFailureCanBeRetried() async throws {
+        let (app, session) = try prepare()
+        try await session.setSimulatedError(.generic(.networkError), forAPI: .purchase)
+        let monthly = element(app, "訂閱月繳")
+        hit(app, monthly)
+        XCTAssertTrue(element(app, "無法連線至 App Store，請確認網路後再試。")
+            .waitForExistence(timeout: 25), app.debugDescription)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Plus 使用中")).firstMatch.exists)
+        XCTAssertTrue(monthly.isEnabled)
+        photo("plus-network-recovery")
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+        hit(app, monthly)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Plus 使用中")).firstMatch
+            .waitForExistence(timeout: 25), app.debugDescription)
+    }
+
+    @MainActor
+    func testCancelledPurchaseCanBeRetried() async throws {
+        let (app, session) = try prepare()
+        try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
+        let monthly = element(app, "訂閱月繳")
+        hit(app, monthly)
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: monthly)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed)
+        XCTAssertFalse(element(app, "暫時無法完成，請稍後再試。").exists)
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+        hit(app, monthly)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Plus 使用中")).firstMatch
+            .waitForExistence(timeout: 25), app.debugDescription)
     }
 }

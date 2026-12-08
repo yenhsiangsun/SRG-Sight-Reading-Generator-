@@ -8,11 +8,13 @@ udid="$(python3 - "$output/devices.json" <<'PY'
 import json, sys
 devices = json.load(open(sys.argv[1]))["devices"]
 preferred = ["com.apple.CoreSimulator.SimRuntime.iOS-26-2", "com.apple.CoreSimulator.SimRuntime.iOS-26-1"]
+import os
+family = os.environ.get('TONECRAFT_DEVICE_FAMILY', 'iphone')
 for runtime in dict.fromkeys(preferred + list(devices)):
     if runtime not in devices:
         continue
     for device in devices[runtime]:
-        if device.get("isAvailable") and device["name"] in ("iPhone 17 Pro", "iPhone 16 Pro", "iPhone 17"):
+        if device.get("isAvailable") and ((family == "iphone" and device["name"] in ("iPhone 17 Pro Max", "iPhone 17 Pro", "iPhone 16 Pro", "iPhone 17")) or (family == "ipad" and "iPad" in device["name"])):
             print(device["udid"])
             raise SystemExit
 PY
@@ -32,7 +34,7 @@ xcodebuild test -project ios/App/App.xcodeproj -scheme TonecraftStoreKitEvidence
   -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$output/test-derived" \
   -resultBundlePath "$output/Plus.xcresult" -parallel-testing-enabled NO \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
-  ARCHS="$(uname -m)" CURRENT_PROJECT_VERSION=15 CODE_SIGNING_ALLOWED=NO > "$output/storekit-test.log" 2>&1 || status=$?
+  ARCHS="$(uname -m)" CURRENT_PROJECT_VERSION=16 CODE_SIGNING_ALLOWED=NO > "$output/storekit-test.log" 2>&1 || status=$?
 tail -n 85 "$output/storekit-test.log"
 if [[ -d "$output/Plus.xcresult" ]]; then
   xcrun xcresulttool export attachments --path "$output/Plus.xcresult" --output-path "$output/attachments" || { if [[ "$status" = 0 ]]; then exit 25; fi; }

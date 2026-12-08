@@ -15,7 +15,7 @@ const previewPlans: PlusPlan[] = [
 ];
 
 type Operation = 'purchase' | 'restore' | 'manage' | 'redeem';
-type Notice = 'pending' | 'restored' | 'not-found' | 'unavailable';
+type Notice = 'pending' | 'restored' | 'not-found' | 'unavailable' | 'storefront' | 'payments-disabled' | 'network';
 
 export function PlusPlansDialog({active, refresh, onClose}: {
   active: boolean;
@@ -75,23 +75,38 @@ export function PlusPlansDialog({active, refresh, onClose}: {
           break;
       }
       if (action !== 'manage') void load();
-    } catch {
-      setNotice('unavailable');
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
+      switch (code) {
+        case 'USER_CANCELLED':
+          break;
+        case 'PRODUCT_UNAVAILABLE':
+          setNotice('storefront');
+          break;
+        case 'PAYMENTS_DISABLED':
+          setNotice('payments-disabled');
+          break;
+        case 'NETWORK_ERROR':
+          setNotice('network');
+          break;
+        default:
+          setNotice('unavailable');
+      }
     } finally {
       requestInProgress.current = false;
       setOperation(null);
     }
   }
 
-  const status = notice === 'pending'
-    ? w('Apple 正在處理，完成後會自動啟用 Plus。', 'Apple is processing your purchase. Plus will activate automatically.', 'Apple が処理中です。完了後に Plus が有効になります。')
-    : notice === 'restored'
-      ? w('已恢復 Plus。', 'Your Plus access was restored.', 'Plus を復元しました。')
-      : notice === 'not-found'
-        ? w('這個 Apple 帳號目前沒有有效的 Plus 訂閱。', 'This Apple Account has no active Plus subscription.', 'この Apple Account に有効な Plus はありません。')
-        : notice === 'unavailable'
-          ? w('暫時無法完成，請稍後再試。', 'Unable to complete the request. Please try again.', '処理できませんでした。もう一度お試しください。')
-          : '';
+  const status = notice ? {
+    pending: w('Apple 正在處理，完成後會自動啟用 Plus。', 'Apple is processing your purchase. Plus will activate automatically.', 'Apple が処理中です。完了後に Plus が有効になります。'),
+    restored: w('已恢復 Plus。', 'Your Plus access was restored.', 'Plus を復元しました。'),
+    'not-found': w('這個 Apple 帳號目前沒有有效的 Plus 訂閱。', 'This Apple Account has no active Plus subscription.', 'この Apple Account に有効な Plus はありません。'),
+    unavailable: w('暫時無法完成，請稍後再試。', 'Unable to complete the request. Please try again.', '処理できませんでした。もう一度お試しください。'),
+    storefront: w('此方案目前未在你的 App Store 地區供應。', 'This plan is currently unavailable in your App Store region.', 'このプランは現在、ご利用の App Store の地域では利用できません。'),
+    'payments-disabled': w('此裝置的購買功能受到限制，請檢查螢幕使用時間的購買設定。', 'Purchases are restricted on this device. Check your Screen Time purchase settings.', 'このデバイスでは購入が制限されています。スクリーンタイムの購入設定をご確認ください。'),
+    network: w('無法連線至 App Store，請確認網路後再試。', 'Cannot connect to the App Store. Check your connection and try again.', 'App Store に接続できません。通信状況を確認してもう一度お試しください。'),
+  }[notice] : '';
 
   return <StudioDialog title={w('琢音 Plus', 'Tonecraft Plus', 'TONECRAFT Plus')} onClose={onClose}>
     <div className="plus-plans">

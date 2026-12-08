@@ -8,7 +8,13 @@ permissions:
 jobs:
   plus:
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [iphone, ipad]
+    env:
+      TONECRAFT_DEVICE_FAMILY: ${{ matrix.family }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,7 +38,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Tonecraft-Plus-iOS-review
+          name: Tonecraft-Plus-iOS-review-${{ matrix.family }}
           path: |
             build/ios/plus-review/attachments/**
             build/ios/plus-review/*.log

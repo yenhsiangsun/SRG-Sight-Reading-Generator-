@@ -1,0 +1,68 @@
+{
+  "identifier": "9B8349A0",
+  "products": [],
+  "nonRenewingSubscriptions": [],
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_failTransactionsEnabled": false,
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "22584777",
+      "name": "Tonecraft Plus",
+      "localizations": [],
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "1.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6835491440",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Generate unlimited sight-reading studies",
+              "displayName": "Tonecraft Plus Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.yenhsiang.sightreadinggenerator.plus.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Tonecraft Plus Monthly",
+          "subscriptionGroupID": "22584777",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "19.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6835491716",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Generate unlimited sight-reading studies",
+              "displayName": "Tonecraft Plus Annual",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.yenhsiang.sightreadinggenerator.plus.annual",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Tonecraft Plus Annual",
+          "subscriptionGroupID": "22584777",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
