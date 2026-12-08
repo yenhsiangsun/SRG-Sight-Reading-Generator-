@@ -35,14 +35,14 @@ store_log_pid=$!
 trap 'kill "$store_log_pid" 2>/dev/null || true' EXIT
 
 status=0
-testing_args=()
+testing_args=("-parallel-testing-enabled" "NO")
 if [[ "${TONECRAFT_RECOVERY_ONLY:-0}" = 1 ]]; then
   testing_args+=("-only-testing:CaptureUITests/CaptureUITests/testCancelledPurchaseCanBeRetried")
   testing_args+=("-only-testing:CaptureUITests/CaptureUITests/testPurchaseNetworkFailureCanBeRetried")
 fi
 xcodebuild test -project ios/App/App.xcodeproj -scheme TonecraftStoreKitEvidence \
   -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$output/test-derived" \
-  -resultBundlePath "$output/Plus.xcresult" -parallel-testing-enabled NO \
+  -resultBundlePath "$output/Plus.xcresult" \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
   "${testing_args[@]}" ARCHS="$(uname -m)" CURRENT_PROJECT_VERSION=16 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$output/storekit-test.log" || status=$?
 tail -n 85 "$output/storekit-test.log"
