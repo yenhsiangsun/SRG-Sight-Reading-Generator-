@@ -111,10 +111,11 @@ final class CaptureUITests: XCTestCase {
         try verifyPurchase(storefront: "USA", annual: true)
     }
 
+    @available(iOS 17.0, *)
     @MainActor
     func testPurchaseNetworkFailureCanBeRetried() async throws {
         let (app, session) = try prepare()
-        try await session.setSimulatedError(.generic(.networkError), forAPI: .purchase)
+        try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .purchase)
         let monthly = element(app, "訂閱月繳")
         hit(app, monthly)
         XCTAssertTrue(element(app, "無法連線至 App Store，請確認網路後再試。")
@@ -128,6 +129,7 @@ final class CaptureUITests: XCTestCase {
             .waitForExistence(timeout: 25), app.debugDescription)
     }
 
+    @available(iOS 17.0, *)
     @MainActor
     func testCancelledPurchaseCanBeRetried() async throws {
         let (app, session) = try prepare()
@@ -135,7 +137,7 @@ final class CaptureUITests: XCTestCase {
         let monthly = element(app, "訂閱月繳")
         hit(app, monthly)
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: monthly)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed)
+        await fulfillment(of: [ready], timeout: 20)
         XCTAssertFalse(element(app, "暫時無法完成，請稍後再試。").exists)
         try await session.setSimulatedError(nil, forAPI: .purchase)
         hit(app, monthly)

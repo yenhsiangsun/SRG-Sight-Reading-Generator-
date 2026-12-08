@@ -35,7 +35,7 @@ xcodebuild test -project ios/App/App.xcodeproj -scheme TonecraftStoreKitEvidence
   -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$output/test-derived" \
   -resultBundlePath "$output/Plus.xcresult" -parallel-testing-enabled NO \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
-  ARCHS="$(uname -m)" CURRENT_PROJECT_VERSION=16 CODE_SIGNING_ALLOWED=NO > "$output/storekit-test.log" 2>&1 || status=$?
+  ARCHS="$(uname -m)" CURRENT_PROJECT_VERSION=16 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$output/storekit-test.log" || status=$?
 tail -n 85 "$output/storekit-test.log"
 if [[ -d "$output/Plus.xcresult" ]]; then
   xcrun xcresulttool export attachments --path "$output/Plus.xcresult" --output-path "$output/attachments" || { if [[ "$status" = 0 ]]; then exit 25; fi; }
