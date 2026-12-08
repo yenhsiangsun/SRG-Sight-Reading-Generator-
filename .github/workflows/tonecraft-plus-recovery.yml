@@ -1,0 +1,42 @@
+name: Tonecraft Plus purchase recovery
+on:
+  push:
+    branches: [codex/tonecraft-plus-storekit-recovery]
+permissions:
+  contents: read
+concurrency:
+  group: tonecraft-plus-purchase-recovery
+  cancel-in-progress: true
+jobs:
+  recovery:
+    runs-on: macos-26
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [iphone, ipad]
+    env:
+      TONECRAFT_DEVICE_FAMILY: ${{ matrix.family }}
+      TONECRAFT_RECOVERY_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Build the unchanged app source
+        run: |
+          npm ci
+          npm run build
+          npx cap sync ios
+      - name: Verify cancellation and network recovery
+        run: bash scripts/test-ios-plus.sh
+      - name: Save recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tonecraft-Plus-recovery-${{ matrix.family }}
+          path: |
+            build/ios/plus-review/**/attachments/**
+            build/ios/plus-review/**/*.log
+            build/ios/plus-review/**/devices.json
+          retention-days: 3

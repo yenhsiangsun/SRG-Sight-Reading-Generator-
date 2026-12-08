@@ -31,11 +31,16 @@ xcrun simctl bootstatus "$udid" -b || exit 23
 xcrun simctl status_bar "$udid" override --time '9:41' --batteryState discharging --batteryLevel 100 || true
 
 status=0
+testing_args=()
+if [[ "${TONECRAFT_RECOVERY_ONLY:-0}" = 1 ]]; then
+  testing_args+=("-only-testing:CaptureUITests/CaptureUITests/testCancelledPurchaseCanBeRetried")
+  testing_args+=("-only-testing:CaptureUITests/CaptureUITests/testPurchaseNetworkFailureCanBeRetried")
+fi
 xcodebuild test -project ios/App/App.xcodeproj -scheme TonecraftStoreKitEvidence \
   -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$output/test-derived" \
   -resultBundlePath "$output/Plus.xcresult" -parallel-testing-enabled NO \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
-  ARCHS="$(uname -m)" CURRENT_PROJECT_VERSION=16 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$output/storekit-test.log" || status=$?
+  "${testing_args[@]}" ARCHS="$(uname -m)" CURRENT_PROJECT_VERSION=16 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$output/storekit-test.log" || status=$?
 tail -n 85 "$output/storekit-test.log"
 if [[ -d "$output/Plus.xcresult" ]]; then
   xcrun xcresulttool export attachments --path "$output/Plus.xcresult" --output-path "$output/attachments" || { if [[ "$status" = 0 ]]; then exit 25; fi; }

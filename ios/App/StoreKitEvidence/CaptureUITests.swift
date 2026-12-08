@@ -124,6 +124,11 @@ final class CaptureUITests: XCTestCase {
         XCTAssertTrue(monthly.isEnabled)
         photo("plus-network-recovery")
         try await session.setSimulatedError(nil, forAPI: .purchase)
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.clearTransactions()
+        let remainingError = try await session.simulatedError(forAPI: .purchase)
+        XCTAssertNil(remainingError)
         hit(app, monthly)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Plus 使用中")).firstMatch
             .waitForExistence(timeout: 25), app.debugDescription)
@@ -140,6 +145,11 @@ final class CaptureUITests: XCTestCase {
         await fulfillment(of: [ready], timeout: 20)
         XCTAssertFalse(element(app, "暫時無法完成，請稍後再試。").exists)
         try await session.setSimulatedError(nil, forAPI: .purchase)
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.clearTransactions()
+        let remainingError = try await session.simulatedError(forAPI: .purchase)
+        XCTAssertNil(remainingError)
         hit(app, monthly)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Plus 使用中")).firstMatch
             .waitForExistence(timeout: 25), app.debugDescription)
