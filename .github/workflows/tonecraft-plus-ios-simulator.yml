@@ -4,6 +4,9 @@ on:
     branches: [codex/tonecraft-plus-storekit-test]
 permissions:
   contents: read
+concurrency:
+  group: tonecraft-plus-purchase-evidence
+  cancel-in-progress: true
 
 jobs:
   plus:

@@ -7,6 +7,7 @@ workflows:
       xcode: 26.4
       node: 24
     triggering:
+      cancel_previous_builds: true
       events:
         - push
       branch_patterns:

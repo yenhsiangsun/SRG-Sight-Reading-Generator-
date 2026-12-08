@@ -10,10 +10,11 @@ devices = json.load(open(sys.argv[1]))["devices"]
 preferred = ["com.apple.CoreSimulator.SimRuntime.iOS-26-2", "com.apple.CoreSimulator.SimRuntime.iOS-26-1"]
 import os
 family = os.environ.get('TONECRAFT_DEVICE_FAMILY', 'iphone')
+names = ['iPad Air 11-inch (M3)', 'iPad Air 11-inch (M2)', 'iPad (A16)'] if family == 'ipad' else ['iPhone 17 Pro Max', 'iPhone 17 Pro', 'iPhone 16 Pro', 'iPhone 17']
 for runtime in dict.fromkeys(preferred + list(devices)):
     if runtime not in devices:
         continue
-    for device in devices[runtime]:
+    for device in sorted(devices[runtime], key=lambda item: names.index(item['name']) if item['name'] in names else len(names)):
         if device.get("isAvailable") and ((family == "iphone" and device["name"] in ("iPhone 17 Pro Max", "iPhone 17 Pro", "iPhone 16 Pro", "iPhone 17")) or (family == "ipad" and "iPad" in device["name"])):
             print(device["udid"])
             raise SystemExit
@@ -27,7 +28,7 @@ fi
 # Match the app icon normalization performed by the signed iOS workflow.
 sips --resampleHeightWidth 1024 1024 ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
 xcrun simctl bootstatus "$udid" -b || exit 23
-xcrun simctl status_bar "$udid" override --time '9:41' --batteryState unplugged --batteryLevel 100 || true
+xcrun simctl status_bar "$udid" override --time '9:41' --batteryState discharging --batteryLevel 100 || true
 
 status=0
 xcodebuild test -project ios/App/App.xcodeproj -scheme TonecraftStoreKitEvidence \
