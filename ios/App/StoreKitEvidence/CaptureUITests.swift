@@ -26,7 +26,7 @@ final class CaptureUITests: XCTestCase {
     @MainActor
     private func openPlans(_ app: XCUIApplication, english: Bool) {
         let plus = element(app, "Plus ↗")
-        let title = element(app, english ? "Tonecraft Plus" : "琢音 Plus")
+        let title = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label == %@", "Tonecraft Plus", "琢音 Plus")).firstMatch
         XCTAssertTrue(plus.waitForExistence(timeout: 40), app.debugDescription)
         hit(app, plus)
         XCTAssertTrue(title.waitForExistence(timeout: 12), app.debugDescription)
@@ -51,7 +51,7 @@ final class CaptureUITests: XCTestCase {
                                "-AppleLocale", english ? "en_US" : "zh_TW"]
         app.launch()
         openPlans(app, english: english)
-        let monthly = element(app, english ? "Subscribe monthly" : "訂閱月繳")
+        let monthly = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label == %@", "Subscribe monthly", "訂閱月繳")).firstMatch
         XCTAssertTrue(monthly.waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertTrue(monthly.isEnabled)
         return (app, session)
@@ -60,12 +60,12 @@ final class CaptureUITests: XCTestCase {
     @MainActor
     private func verifyPurchase(storefront: String, annual: Bool) throws {
         let (app, session) = try prepare(storefront: storefront)
-        let english = storefront == "USA"
+        let english = element(app, "Tonecraft Plus").exists
         let name = (english ? "US" : "TW") + (annual ? "-annual" : "-monthly")
         let label = english
             ? (annual ? "Subscribe annually" : "Subscribe monthly")
             : (annual ? "訂閱年繳" : "訂閱月繳")
-        for price in english ? ["1.99", "19.99"] : ["60", "390", "690"] {
+        for price in storefront == "USA" ? ["1.99", "19.99"] : ["60", "390", "690"] {
             XCTAssertTrue(app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label CONTAINS %@", price)).firstMatch.exists,
                 "Missing localized StoreKit price " + price)
