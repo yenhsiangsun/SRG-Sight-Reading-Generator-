@@ -27,6 +27,7 @@ jobs:
           npm ci
           npm run build
           npx cap sync ios
+          sips --resampleHeightWidth 1024 1024 ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
       - name: Capture on Simulator
         run: bash gallery-tools/capture.sh
       - name: Gallery
