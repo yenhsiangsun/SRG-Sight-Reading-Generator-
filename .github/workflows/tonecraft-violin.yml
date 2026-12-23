@@ -1,0 +1,41 @@
+name: Tonecraft violin gallery
+on:
+  push:
+    branches: [codex/tonecraft-violin-screens-16]
+permissions:
+  contents: read
+jobs:
+  gallery:
+    runs-on: macos-26
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [iphone, ipad]
+    env:
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Build the shipped interface
+        run: |
+          npm ci
+          npm run build
+          npx cap sync ios
+      - name: Capture on Simulator
+        run: bash gallery-tools/capture.sh
+      - name: Gallery
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: violin-${{ matrix.family }}
+          path: |
+            gallery/*.png
+            gallery/frames.txt
+            gallery/devices.json
+          retention-days: 3
+
