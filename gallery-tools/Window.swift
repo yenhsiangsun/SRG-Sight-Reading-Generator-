@@ -26,6 +26,7 @@ extension TonecraftBridgeViewController {
         }
         var summary = ""
         func frame(_ name:String,_ target:String = "top",_ inset:Int = 0) async throws {
+            try await action("(document.activeElement?.blur(),true)")
             if target == "top" {
                 try await action("(window.scrollTo({top:0,behavior:'instant'}),true)")
             } else {
@@ -62,17 +63,18 @@ extension TonecraftBridgeViewController {
             await settle(1800)
             let phone = window.bounds.width < 650
             if phone {
-                try await frame("02-instruments",".setup-panel",14)
+                try await frame("02-instruments",".setup-panel",77)
+                try await frame("02-heading",".setup-panel",26)
                 try await frame("02-gallery",".instrument-feature",16)
-                try await frame("02-steps",".steps",10)
+                try await frame("02-steps",".steps",72)
             } else {
                 try await frame("02-instruments")
             }
             try await action("many('.family-tabs button').some(e=>e.textContent==='弦樂'&&(e.click(),true))")
             await settle(600)
             if phone {
-                try await frame("02-strings",".setup-panel",14)
-                try await frame("02-selected",".instrument-feature",16)
+                try await frame("02-strings",".setup-panel",77)
+                try await frame("02-selected",".steps",72)
             } else {try await frame("02-strings")}
             try await next()
             try await action("!!q('.staff-range-picker')")
@@ -86,17 +88,24 @@ extension TonecraftBridgeViewController {
             try await action("many('.difficulty-card').length===3 && (many('.difficulty-card')[1].click(),true)")
             try await action("pick(q('.two-fields select'),'Moderate')")
             await settle(850)
-            try await frame("04-intermediate",phone ? ".setup-panel" : "top",14)
+            try await frame("04-intermediate",phone ? ".setup-panel" : "top",77)
+            if phone {try await frame("04-steps",".steps",72)}
             try await next()
             try await action("!!q('.advanced-options')")
-            try await frame("05-meter",phone ? ".setup-panel" : "top",14)
-            if phone {try await frame("05-steps",".steps",10)}
+            try await frame("05-meter",phone ? ".setup-panel" : "top",77)
+            if phone {try await frame("05-steps",".steps",72)}
             try await next()
             try await action("q('#score-heading')?.textContent.includes('小提琴')&&!!q('.score-container svg')")
             await settle(2300)
-            try await frame("01-practice",phone ? ".score-card" : "top",12)
+            try await frame("01-practice",phone ? ".score-card" : "top",84)
             try await frame("01-controls",".practice-toolbar",12)
-            if phone {try await frame("01-music",".score-top",0)}
+            if phone {
+                try await frame("01-music",".score-top",64)
+                try await action("!!q('.score-focus-controls input') && (Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(q('.score-focus-controls input'),'0.8'),q('.score-focus-controls input').dispatchEvent(new Event('input',{bubbles:true})),true)")
+                await settle(1450)
+                try await frame("01-compact",".score-card",83)
+                try await frame("01-staff",".score-card",112)
+            }
             if (try? await web.evaluateJavaScript("!!document.querySelector('.score-focus-button')") as? Bool) == true {
                 try await action("(q('.score-focus-button').click(),true)")
                 await settle(1200)

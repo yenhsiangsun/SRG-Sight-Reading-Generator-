@@ -6,14 +6,14 @@ permissions:
   contents: read
 jobs:
   gallery:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 16
     strategy:
       fail-fast: false
       matrix:
         family: [iphone, ipad]
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
       FAMILY: ${{ matrix.family }}
     steps:
       - uses: actions/checkout@v5
