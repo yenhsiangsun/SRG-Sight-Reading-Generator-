@@ -5,12 +5,15 @@ mkdir -p "$out"
 xcodebuild -version
 xcrun simctl list devices available -j > "$out/devices.json"
 udid=$(node -e "let d=require('./gallery/devices.json').devices;let models=process.env.FAMILY==='iphone'?['iPhone 17 Pro','iPhone 16 Pro']:['iPad Pro 13-inch (M5)','iPad Pro 13-inch (M4)'];for(let n of models)for(let v of Object.keys(d).sort().reverse()){let x=d[v].find(u=>u.name===n&&u.isAvailable);if(x){console.error(v,n);console.log(x.udid);process.exit(0)}}throw Error('missing model')")
+(
 xcrun simctl bootstatus "$udid" -b
 xcrun simctl spawn "$udid" defaults write NSGlobalDomain AppleLanguages -array zh-Hant-TW en
 xcrun simctl spawn "$udid" defaults write NSGlobalDomain AppleLocale -string zh_TW
 xcrun simctl shutdown "$udid"
 xcrun simctl bootstatus "$udid" -b
 xcrun simctl ui "$udid" appearance light
+) &
+device_boot=$!
 # Only the unsigned Simulator target gets the capture hook.
 swift=ios/App/App/TonecraftPlusPlugin.swift
 node -e "let fs=require('fs'),p=process.argv[1],s=fs.readFileSync(p,'utf8');fs.writeFileSync(p,s.replace('bridge?.registerPluginInstance(TonecraftPlusPlugin())',v=>v+'\n#if targetEnvironment(simulator)\n        Task { @MainActor in await self.storeGallery() }\n#endif\n')+'\n'+fs.readFileSync('gallery-tools/Window.swift','utf8'))" "$swift"
@@ -20,6 +23,7 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sd
   > "$out/build.log" 2>&1 || { grep -E 'error:|failed:' "$out/build.log" | tail -n 20;exit 1; }
 app="$RUNNER_TEMP/Violin/Build/Products/Release-iphonesimulator/App.app"
 /usr/libexec/PlistBuddy -c 'Add :UIStatusBarHidden bool true' "$app/Info.plist"
+wait "$device_boot"
 xcrun simctl install "$udid" "$app"
 id=com.yenhsiang.sightreadinggenerator
 xcrun simctl launch "$udid" "$id" -AppleLanguages '(zh-Hant-TW)' -AppleLocale zh_TW
