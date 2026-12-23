@@ -31,7 +31,7 @@ for ((i=0; i<520; i++)); do
     if [[ "$current" != "$last" ]]; then
       echo "$current"
       last="$current"
-      xcrun simctl io "$udid" screenshot "$out/device-$current.png" || true
+      # Keep only the native app window in the exported gallery.
     fi
   fi
   if [[ -f "$docs/failed" || -f "$docs/done" ]]; then break; fi
